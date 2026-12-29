@@ -4,7 +4,7 @@ AI 챔피언 인증평가(행안부 · NIA)용 온라인 CBT. 문항 관리 · �
 
 ![status](https://img.shields.io/badge/status-production-16a34a)
 ![type](https://img.shields.io/badge/type-case%20study-475569)
-![stack](https://img.shields.io/badge/Next.js%2016-Supabase%20·%20Agora-000000)
+![stack](https://img.shields.io/badge/Next.js%2016-Supabase%20·%20Daily-000000)
 
 사내 코드네임은 `kbrain-cert`. 외부 응시자(공무원)를 대상으로 직접 구축한 시험 시스템이다.
 
@@ -43,6 +43,7 @@ AI 챔피언 인증평가(행안부 · NIA)용 온라인 CBT. 문항 관리 · �
 | 세트 단위 감독 스위치 | 문제 세트마다 감독 장치를 끌 수 있다. 끄면 이벤트 수집을 멈추되 화상 스트림은 유지한다 |
 | 타이머 3중 방어 | 클라이언트는 탭 복귀 시 절대 시각으로 재계산, 서버 pg_cron이 매분 만료 세션을 자동 제출, 시험 시작 시각은 전원 공통 |
 | 응시자는 인증 사용자가 아니다 | 명단 매칭 후 HMAC 서명 무상태 쿠키(6시간). 응시자용 API는 쿠키의 세션 ID와 요청 본문의 세션 ID가 같을 때만 응답 |
+| 화상은 Agora 에서 Daily 로 | 무료 사용량에 맞춰 회차마다 요금제를 올리고 내려야 하던 구조를 종량제로 바꿨다. 방은 시험당 하나, 감독관은 보고 있는 쪽의 9명만 수신한다 |
 | 감독관 채팅은 Supabase Realtime | 화상 SDK의 메시징 대신 자체 테이블 + Realtime. 감독 이벤트 로그와 채팅을 분리 |
 | 답안은 zip 하나 | 응시자별 폴더, 문항 × 슬롯별 파일, 요약 CSV, 상태 요약 md. 자동 제출자는 표시만 하고 격리하지 않는다 |
 | 실습과 실시험은 같은 컴포넌트 | 4단계 위저드(환경 체크 → 서약 → 대기실 → 시험창)를 공용으로 쓰고, 세션 ID 유무로 서버 저장 여부를 가른다 |
@@ -53,7 +54,7 @@ AI 챔피언 인증평가(행안부 · NIA)용 온라인 CBT. 문항 관리 · �
 
 ```mermaid
 flowchart LR
-  A[응시자 브라우저] -->|웹캠 · 화면 스트림| AG[Agora]
+  A[응시자 브라우저] -->|웹캠 · 화면 스트림| AG[Daily]
   A -->|답안 · 이벤트 배치 · 신분증 · 파일| NX[Next.js Route Handlers]
   NX --> DB[(Supabase<br/>Postgres · Auth · Storage · pg_cron)]
   AG --> M[감독관 모니터]
@@ -65,7 +66,7 @@ flowchart LR
 
 ## 결과 · 규모
 
-운영 집계, 실시험 기준(부하 테스트 아님).
+운영 집계, 실시험 기준(부하 테스트 아님). 응시 인원은 2026-09 집계.
 
 | 항목 | 값 |
 |---|---|
@@ -73,15 +74,17 @@ flowchart LR
 | 누적 응시 | 1,466명 |
 | 고유 응시자 | 1,376명 |
 | 등록 시험 · 문제 세트 | 4회차 · 30세트 (2026-07 대시보드) |
-| 코드 규모 | 커밋 215개 (2026.07 ~ 2026.08) |
+| 응시 녹화 | 웹캠 · 화면을 30초 조각으로 Cloudflare R2 에 저장, 60일 뒤 자동 삭제 (2026-11 ~) |
+| 검증 | Playwright 약 64개(16 spec) · k6 로 100명 부하 시험 통과 (2026-12-02) |
+| 코드 규모 | 커밋 425개 (2026.07 ~ 2026.12) |
 
 ## 배운 것과 남은 과제
 
 - **문제를 없애는 설계가 막는 설계보다 싸다.** 정답 노출은 "가리기"가 아니라 "정답이 없는 문항 구조"로 풀렸다.
 - **타이머는 클라이언트를 믿으면 안 된다.** 백그라운드 탭에서 setInterval이 1분에 1회로 느려지는 것을 실제로 겪었다.
 - **실기기 리허설이 필수다.** WebRTC는 자동화 테스트가 안 된다. 감독 스트림 · 인코딩 · 화면 공유를 동시에 켠 저사양 노트북에서 프레임이 떨어졌다.
-- **남은 과제.** 응시 녹화 저장(스키마만 있고 미구현), 부하 테스트 자동화, E2E 테스트. 2026년 하반기 항목.
+- **남은 과제.** 응시 녹화 · 부하 시험 · E2E 테스트는 2026년 11 ~ 12월에 넣었다. 남은 것은 회당 인원 상한이다. 화상 방 하나가 200명까지라 한 회차 응시자는 약 190명으로 묶인다.
 
 ## 스택
 
-Next.js 16 (App Router) · React 19 · TypeScript · Tailwind v4 · shadcn/ui · Supabase (Postgres · Auth · Storage · Realtime · pg_cron) · Agora Web SDK · Vercel
+Next.js 16 (App Router) · React 19 · TypeScript · Tailwind v4 · shadcn/ui · Supabase (Postgres · Auth · Storage · Realtime · pg_cron) · Daily (daily-js) · Cloudflare R2 · Playwright · k6 · Vercel

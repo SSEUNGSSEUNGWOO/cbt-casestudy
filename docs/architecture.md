@@ -4,7 +4,7 @@
 
 ```
 app/              Next.js 16 App Router — 관리자 · 감독관 · 응시자 라우트와 API
-components/       응시 위저드, 감독 장치, 감독관 모니터, Agora 퍼블리셔
+components/       응시 위저드, 감독 장치, 감독관 모니터, Daily 퍼블리셔
 lib/              인증 두 갈래, 세션 쿠키, 채점 헬퍼, Supabase 클라이언트
 supabase/         마이그레이션 (SQL Editor에 수동 적용)
 docs/             설계 · 용량 · 기능 문서
@@ -25,7 +25,7 @@ flowchart TB
   end
   AP & EP & T --> API[Route Handlers]
   API --> DB[(Postgres · Storage · Realtime · pg_cron)]
-  T -->|웹캠 · 화면| AG[Agora SFU] --> EP
+  T -->|웹캠 · 화면| AG[Daily SFU] --> EP
   DB -->|Realtime| EP
 ```
 
@@ -58,11 +58,11 @@ Supabase 클라이언트는 두 종류다. 사용자 쿠키를 읽어 RLS를 적
 응시자 브라우저
   ├─ 얼굴 감지 (브라우저 로컬 추론, 2.5초 간격)
   ├─ 전체화면 가드 + 탭 가시성
-  ├─ Agora 퍼블리셔 (웹캠 · 화면 공유 송출)
+  ├─ Daily 퍼블리셔 (웹캠 · 화면 공유 송출)
   └─ 이벤트 배처 (5초 창) ──→ POST 이벤트 bulk ──→ monitoring_events ──→ Realtime ──→ 감독관 모니터
 ```
 
-- 세트 단위 감독 비활성 플래그가 켜지면 감지 · 가드 · 배처가 내려가고 Agora 송출은 유지된다.
+- 세트 단위 감독 비활성 플래그가 켜지면 감지 · 가드 · 배처가 내려가고 Daily 송출은 유지된다.
 - 감독관 모니터는 세트별 답안 진행률, 응시자 검색, 이벤트 발생 응시자 자동 상위 노출(주목 · 경고 · 정상 3단), 시간 연장 · 강제 종료, 채팅(Supabase Realtime)을 제공한다.
 
 ## 시간
@@ -78,13 +78,13 @@ Supabase 클라이언트는 두 종류다. 사용자 쿠키를 읽어 RLS를 적
 | 시험 시작 순간 문항 페치 폭주 | 문항 payload 캐시 (응시자 공용) |
 | 답안 저장 지속 write | 디바운스 + upsert, 커넥션 풀링 |
 | 감독 이벤트 초당 수백 건 | 클라이언트 5초 배치 → bulk insert |
-| 화상 스트림 100개 | SFU, 듀얼 스트림. 감독관은 저해상도 수신, 확대 시만 고해상도 |
+| 화상 스트림 100개 | SFU. 감독관은 지금 보는 쪽의 9명만 수신 |
 | 종료 시각 제출 폭주 | 세션 ID 기준 멱등 처리 |
 
-실측 최대 동시 108명. 자동화 부하 테스트는 WebRTC 때문에 불가능해 실기기 리허설로 대신했다.
+실측 최대 동시 108명. 화상을 뺀 경로는 k6 로 100명 부하 시험을 통과했다(2026-12-02). 화상은 자동화가 안 돼 실기기 리허설로 확인한다.
 
 ## 운영
 
-- 배포 Vercel, DB · Storage · Realtime Supabase, 화상 Agora.
+- 배포 Vercel, DB · Storage · Realtime Supabase, 화상 Daily, 녹화 Cloudflare R2.
 - 마이그레이션은 SQL 파일로 기록하고 수동 적용. 타입 정의는 손으로 유지하며 파일 머리에 반영된 마이그레이션 목록을 적는다.
-- 테스트 러너는 아직 없다. 검증은 UI 수동 확인.
+- Playwright E2E 약 64개(16 spec). 화상 송출은 가짜 장치로 리허설한다.

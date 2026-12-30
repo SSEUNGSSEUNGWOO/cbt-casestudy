@@ -1,6 +1,6 @@
-# 인증평가 CBT — 사례
+# Public-AI (인증평가 CBT) — 사례
 
-AI 챔피언 인증평가(행안부 · NIA)용 온라인 CBT. 문항 관리 · 응시자 입장 · 실시간 화상 감독 · 감독관 모니터 · 수동 채점 · 답안 일괄 export까지 시험 운영 한 사이클을 담당한다. 2026년 7월부터 실시험에 사용.
+AI 챔피언 인증평가(행안부 · NIA)용 온라인 CBT. 문항 관리 · 응시자 입장 · 실시간 화상 감독 · 감독관 모니터 · 수동 채점 · 답안 일괄 export까지 시험 운영 한 사이클을 담당한다. 2026년 7월부터 실시험에 사용하고, 지금은 온라인 평가 플랫폼 Public-AI([public-ai.kr](https://public-ai.kr))로 운영한다. 첫 화면에서 응시 화면 체험판을 눌러 볼 수 있다.
 
 ![status](https://img.shields.io/badge/status-production-16a34a)
 ![type](https://img.shields.io/badge/type-case%20study-475569)
@@ -10,7 +10,7 @@ AI 챔피언 인증평가(행안부 · NIA)용 온라인 CBT. 문항 관리 · �
 
 > **소스는 회사 자산이라 비공개입니다.** 이 저장소는 무엇을 · 왜 · 어떻게 만들었는지 기록한 사례 문서이며, 실행 가능한 코드는 포함하지 않습니다. 코드는 면접 등에서 화면 공유로 설명할 수 있습니다.
 
-![관리자 대시보드](docs/screenshot.png)
+![public-ai.kr 첫 화면](docs/screenshot.png)
 
 ## 배경과 문제
 
